@@ -18,14 +18,14 @@ import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
 import TanStackQueryProvider from "../integrations/tanstack-query/root-provider";
 import appCss from "../styles.css?url";
 
-interface MyRouterContext {
+type RouterContext = {
   queryClient: QueryClient;
-}
+};
 
-interface GlobalDataContextType {
+type GlobalDataContextType = {
   user: User | null;
-  bands: Band[];
-}
+  bands: Omit<Band, "user_id">[];
+};
 
 const GlobalDataContext = createContext<GlobalDataContextType | null>(null);
 
@@ -36,29 +36,31 @@ export const useGlobalData = () => {
   return context;
 };
 
-export const getUserBands = createServerFn({ method: "GET" }).handler(
+export const getUserData = createServerFn({ method: "GET" }).handler(
   async () => {
     const request = getRequest();
     const url = new URL(request.url);
     const username = url.hostname.split(".")[0];
+
     const { data: user } = await supabaseServer
       .from("Users")
       .select()
       .eq("username", username)
       .single();
-    if (!user) {
-      return { user: null, bands: [] };
-    }
+
+    if (!user) return { user: null, bands: [] };
+
     const { data: bands } = await supabaseServer
       .from("Bands")
-      .select()
+      .select("id, band, genre, picture, concerts")
       .eq("user_id", user.id)
       .order("band", { ascending: true });
+
     return { user, bands: bands || [] };
   },
 );
 
-export const Route = createRootRouteWithContext<MyRouterContext>()({
+export const Route = createRootRouteWithContext<RouterContext>()({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -67,11 +69,9 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
     ],
     links: [{ rel: "stylesheet", href: appCss }],
   }),
-  loader: () => {
-    return {
-      deferredGlobalData: defer(getUserBands()),
-    };
-  },
+  loader: () => ({
+    deferredGlobalData: defer(getUserData()),
+  }),
   component: RootComponent,
   shellComponent: RootDocument,
   notFoundComponent: () => <>Not found</>,
