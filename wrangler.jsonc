@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "saw-that-band-tanstack-start",
+  "compatibility_date": "2026-02-24",
+  "main": "@tanstack/react-start/server-entry",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  "routes": [
+    {
+      "pattern": "*.huntergraphy.work/*",
+      "zone_name": "huntergraphy.work"
+    }
+  ]
+}
