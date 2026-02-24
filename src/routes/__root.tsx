@@ -6,8 +6,7 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
-import Header from "../components/Header";
-
+import { supabaseServer } from "@/lib/supabase/server";
 import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
 import TanStackQueryProvider from "../integrations/tanstack-query/root-provider";
 import appCss from "../styles.css?url";
@@ -17,6 +16,15 @@ interface MyRouterContext {
 }
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
+  loader: async () => {
+    const { data, error } = await supabaseServer
+      .from("Users")
+      .select()
+      .match({ username: "victor" });
+
+    console.log({ data, error });
+  },
+  pendingComponent: () => <>Loading...</>,
   head: () => ({
     meta: [
       {
@@ -27,7 +35,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         content: "width=device-width, initial-scale=1",
       },
       {
-        title: "TanStack Start Starter",
+        title: "Saw that Band",
       },
     ],
     links: [
@@ -38,6 +46,8 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
     ],
   }),
   shellComponent: RootDocument,
+  notFoundComponent: () => <>Not found</>,
+  errorComponent: () => <>Error, please halp</>,
 });
 
 function RootDocument({ children }: { children: React.ReactNode }) {
@@ -48,7 +58,6 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <TanStackQueryProvider>
-          <Header />
           {children}
           <TanStackDevtools
             config={{
